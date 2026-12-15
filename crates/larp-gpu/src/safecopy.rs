@@ -260,22 +260,25 @@ pub(crate) mod how {
     pub(crate) const HEAPS: u8 = 7;
     /// No read of title memory (nothing to copy, or a diagnostics copy
     /// mode).
+    #[cfg(feature = "diagnostics")]
     pub(crate) const NONE: u8 = 8;
     #[cfg(feature = "diagnostics")]
     pub(crate) const N: usize = 9;
 }
 
 /// Outside a step.
+#[cfg(feature = "diagnostics")]
 const NOT_STEP: u8 = u8::MAX;
 
+#[cfg(feature = "diagnostics")]
 thread_local! {
     /// In a copy or fill step: [`how::NONE`] until its first read says how
     /// it went; [`NOT_STEP`] outside one.
     static STEP: std::cell::Cell<u8> = const { std::cell::Cell::new(NOT_STEP) };
 }
 
-/// While it lives, reads of title memory on this thread are a copy or
-/// fill step's ([`step`]).
+/// Tracks a step's first read only for diagnostics. As in larpcity/larp#1260,
+/// keep the same zero-sized guard at call sites without touching TLS otherwise.
 pub(crate) struct Step(());
 
 impl Step {
@@ -287,25 +290,33 @@ impl Step {
 }
 
 impl Drop for Step {
+    #[inline]
     fn drop(&mut self) {
+        #[cfg(feature = "diagnostics")]
         STEP.with(|s| s.set(NOT_STEP));
     }
 }
 
 /// Reads of title memory on this thread are a copy or fill step's until
 /// what it returns is dropped.
+#[inline]
 pub(crate) fn step() -> Step {
+    #[cfg(feature = "diagnostics")]
     STEP.with(|s| s.set(how::NONE));
     Step(())
 }
 
 /// Notes how a read went, if it is a step's first.
+#[inline]
 pub(crate) fn step_read(how: u8) {
+    #[cfg(feature = "diagnostics")]
     STEP.with(|s| {
         if s.get() == how::NONE {
             s.set(how);
         }
     });
+    #[cfg(not(feature = "diagnostics"))]
+    let _ = how;
 }
 
 /// Diagnostics: copy and fill steps since the last line, by producer
@@ -470,5 +481,88 @@ pub(crate) fn read(src: *const u8, dst: *mut u8, len: usize) -> bool {
     {
         let _ = (src, dst, len);
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn known_copy_handles_unaligned_sources_and_tails_without_overwriting() {
+        let src: [u8; 260] = std::array::from_fn(|i| i as u8);
+        for len in [0, 1, 7, 8, 31, 32, 63, 64, 65, 127, 128, 129, 257] {
+            let mut dst = [0xcc; 260];
+            let _step = step();
+            assert!(copy_known(src[1..].as_ptr(), dst[2..].as_mut_ptr(), len));
+            assert_eq!(&dst[2..2 + len], &src[1..1 + len]);
+            assert_eq!(&dst[..2], &[0xcc; 2]);
+            assert!(dst[2 + len..].iter().all(|&x| x == 0xcc));
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn mapped_read_respects_remapping_and_retirement() {
+        // Use an aligned block of real memory so registration follows the
+        // same path as a distinct, non-aliased xmem view.
+        const BLOCK: usize = 64 << 10;
+        let bytes = vec![0x5au8; 2 * BLOCK];
+        let start = bytes.as_ptr().align_offset(BLOCK);
+        let src = bytes[start..].as_ptr();
+        let at = src as usize;
+        let mut dst = [0; 128];
+        crate::titleviews::title_memory_view(at, BLOCK, at, 0);
+        let guard = step();
+        assert!(read(src, dst.as_mut_ptr(), dst.len()));
+        assert_eq!(dst, [0x5a; 128]);
+        #[cfg(feature = "diagnostics")]
+        assert_eq!(guard.how(), how::VIEWS);
+        drop(guard);
+
+        dst.fill(0);
+        let changing = crate::watch::title_memory_remapping(at, BLOCK);
+        assert!(!read(src, dst.as_mut_ptr(), dst.len()));
+        crate::titleviews::views_gone(at, BLOCK);
+        drop(changing);
+        assert!(!read(src, dst.as_mut_ptr(), dst.len()));
+        assert_eq!(dst, [0; 128]);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn faulting_sources_return_failure_and_the_next_copy_succeeds() {
+        let mut dst = [0xcc; 128];
+        for len in [1, 8, 64, 128] {
+            // The null page is inaccessible. Exercise both the scalar and,
+            // where available, AVX2 fault returns with a valid destination.
+            assert!(!copy_known(std::ptr::null(), dst.as_mut_ptr(), len));
+            assert_eq!(dst, [0xcc; 128]);
+        }
+        assert!(copy_known([42; 128].as_ptr(), dst.as_mut_ptr(), dst.len()));
+        assert_eq!(dst, [42; 128]);
+    }
+
+    #[cfg(feature = "diagnostics")]
+    #[test]
+    fn diagnostics_record_only_the_first_read_on_this_thread() {
+        step_read(how::CHANGING);
+        assert_eq!(STEP.get(), NOT_STEP);
+        let first = step();
+        assert_eq!(first.how(), how::NONE);
+        step_read(how::VIEWS);
+        step_read(how::FAULTED);
+        std::thread::spawn(|| {
+            let other = step();
+            step_read(how::HEAPS);
+            assert_eq!(other.how(), how::HEAPS);
+        })
+        .join()
+        .unwrap();
+        assert_eq!(first.how(), how::VIEWS);
+        drop(first);
+        assert_eq!(STEP.get(), NOT_STEP);
+        assert_eq!(step().how(), how::NONE);
     }
 }
