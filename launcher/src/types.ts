@@ -89,6 +89,7 @@ export interface LinuxOptions {
   fsr4Upgrade: string
   radvTransferQueue: string
   radvBvh4: string
+  vkd3dSingleQueue: string
   vkd3dDeviceFilter: string
   automatic?: Partial<Record<'gameDir' | 'dataDir' | 'cacheDir', string>>
   pins: Partial<Record<'frame_rate' | 'display_mode' | 'upscaler' | 'upscaler_mode' | 'frame_generation', string>>

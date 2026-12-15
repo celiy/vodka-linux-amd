@@ -1365,5 +1365,6 @@ export default {
   "Proton FSR 4 upgrade (RX 9000)": "Upgrade FSR 4 do Proton (RX 9000)",
   "RADV transfer queue": "Fila de transferência do RADV",
   "RDNA 4 BVH4 compatibility": "Compatibilidade BVH4 no RDNA 4",
+  "Single GPU queue (crash fix)": "Fila única da GPU (correção de crash)",
   "VKD3D device filter": "Filtro de dispositivo VKD3D"
 } satisfies Record<string, string>

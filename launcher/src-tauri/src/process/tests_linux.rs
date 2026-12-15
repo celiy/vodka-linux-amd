@@ -75,6 +75,8 @@ echo 'prepared 2/2 shaders (2 cached, 0 newly translated, 3 pipelines, 0 skipped
         .env("LARP_PIPELINE_WORKERS", "7")
         .env("LARP_FSR_PATH", "/run/media/test/fsr")
         .env("VKD3D_CONFIG", "custom")
+        // No graphics cards, so radeon_defaults does not depend on the host's GPU.
+        .env("LARP_DRM_SYSFS", root.join("no-cards"))
         .env("VODKA_RUNNER", "proton")
         .env_remove("VODKA_DEV_ROOT");
 }
@@ -318,6 +320,24 @@ fn setup_guards_both_installations_and_rejects_untrusted_fixes() {
                     .unwrap_err()
                     .to_string()
                     .contains("Unsupported")
+            );
+        }
+    });
+}
+
+#[test]
+fn single_gpu_queue_choice_reaches_the_launch_script() {
+    isolated(fake_package, |root| {
+        let mut c = Config::initial(&root.join(".config/vodka"));
+        c.paths.game_dir = root.join("日本 '$ test");
+        c.linux.wine_prefix = root.join("wine");
+        for (choice, env) in [("", None), ("on", Some("1")), ("off", Some("0"))] {
+            c.linux.vkd3d_single_queue = choice.into();
+            let ctx = LaunchContext::new(&mut c, Kind::Play).unwrap();
+            assert_eq!(
+                ctx.inherited("LARP_VKD3D_SINGLE_QUEUE").and_then(|v| v.to_str()),
+                env,
+                "{choice:?}"
             );
         }
     });

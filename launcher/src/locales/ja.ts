@@ -1518,5 +1518,15 @@ export default {
   "{0}. VODKA is tuned and tested on NVIDIA only.": "{0}。VODKA は NVIDIA でのみ調整とテストを行っています。",
   "{0}. VODKA is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}。VODKA は NVIDIA でのみ調整とテストを行っています。AMD のカードはシェーダーコンパイラーでクラッシュすることがよくあります。LarpCity には AMD 向けの別ビルドがあります。",
   "{0}/{1} runtimes verified": "{0}/{1} ランタイム検証済み",
-  "Press F9 in game for the performance overlay.": "ゲーム中に F9 を押すとパフォーマンスオーバーレイを表示します。"
+  "Press F9 in game for the performance overlay.": "ゲーム中に F9 を押すとパフォーマンスオーバーレイを表示します。",
+  "Frame generation interface": "フレーム生成時のインターフェース",
+  "HUD apart": "HUD を分離",
+  "Draws the HUD over each generated frame for sharper text in motion. The game HUD needs the Series S preset.": "生成された各フレームの上に HUD を描画し、動きの中でも文字をくっきり表示します。ゲームの HUD には Series S プリセットが必要です。",
+  "Radeon (RADV)": "Radeon (RADV)",
+  "Inherit keeps the automatic choice. BVH4 is for RX 9000 crashes (0x887A0005) at world load.": "「継承」は自動の選択を維持します。BVH4 はワールド読み込み時の RX 9000 のクラッシュ (0x887A0005) 向けです。",
+  "Proton FSR 4 upgrade (RX 9000)": "Proton FSR 4 アップグレード (RX 9000)",
+  "RADV transfer queue": "RADV 転送キュー",
+  "RDNA 4 BVH4 compatibility": "RDNA 4 BVH4 互換",
+  "Single GPU queue (crash fix)": "単一 GPU キュー (クラッシュ修正)",
+  "VKD3D device filter": "VKD3D デバイスフィルター"
 } satisfies Record<string, string>

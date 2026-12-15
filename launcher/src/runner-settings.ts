@@ -20,6 +20,7 @@ export const radeonLabels = {
   fsr4Upgrade: 'Proton FSR 4 upgrade (RX 9000)',
   radvTransferQueue: 'RADV transfer queue',
   radvBvh4: 'RDNA 4 BVH4 compatibility',
+  vkd3dSingleQueue: 'Single GPU queue (crash fix)',
   vkd3dDeviceFilter: 'VKD3D device filter',
 }
 export type Radeon = keyof typeof radeonLabels
@@ -75,6 +76,7 @@ function renderRadeon(options: LinuxOptions): string {
   return `<details class="runner-pins"><summary>${tx('Radeon (RADV)')}</summary>
     <p class="setting-desc">${tx('Inherit keeps the automatic choice. BVH4 is for RX 9000 crashes (0x887A0005) at world load.')}</p>
     ${(['fsr4Upgrade', 'radvTransferQueue', 'radvBvh4'] as const).map(id => selectField(id, radeonLabels[id], options[id] ?? '', ['', 'on'])).join('')}
+    ${selectField('vkd3dSingleQueue', radeonLabels.vkd3dSingleQueue, options.vkd3dSingleQueue ?? '', ['', 'on', 'off'])}
     <div class="setting-row">
       <label class="setting-label" for="runner-vkd3dDeviceFilter">${tx(radeonLabels.vkd3dDeviceFilter)}</label>
       <input id="runner-vkd3dDeviceFilter" class="input" dir="ltr" spellcheck="false" data-runner-field="vkd3dDeviceFilter"

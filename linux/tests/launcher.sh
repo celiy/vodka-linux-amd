@@ -339,6 +339,14 @@ done
 env -i PATH=/usr/bin:/bin LARP_DRM_SYSFS="$scratch/drm" LARP_RADV_BVH4=1 RADV_DEBUG=nohiz \
     bash -c 'set -euo pipefail; source "$1"; vulkaninfo() { false; }; radeon_defaults
     [[ $PROTON_FSR4_UPGRADE == 1 && $LARP_KEPT_MIPS_MB == 1024 && $RADV_DEBUG == nohiz,bvh4 ]]
-    [[ $VKD3D_FILTER_DEVICE_NAME == "RX 9070 XT" && -z ${RADV_EXPERIMENTAL:-} ]]' _ "$scripts/common.sh"
+    [[ $VKD3D_FILTER_DEVICE_NAME == "RX 9070 XT" && -z ${RADV_EXPERIMENTAL:-} ]]
+    [[ $VKD3D_CONFIG == pipeline_library_app_cache,single_queue,memory_allocator_skip_clear ]]' _ "$scripts/common.sh"
+# The single queue keeps a caller's flags and can be turned off.
+env -i PATH=/usr/bin:/bin LARP_DRM_SYSFS="$scratch/drm" VKD3D_CONFIG=fault \
+    bash -c 'set -euo pipefail; source "$1"; vulkaninfo() { false; }; radeon_defaults
+    [[ $VKD3D_CONFIG == fault,single_queue,memory_allocator_skip_clear ]]' _ "$scripts/common.sh"
+env -i PATH=/usr/bin:/bin LARP_DRM_SYSFS="$scratch/drm" LARP_VKD3D_SINGLE_QUEUE=0 \
+    bash -c 'set -euo pipefail; source "$1"; vulkaninfo() { false; }; radeon_defaults
+    [[ -z ${VKD3D_CONFIG:-} ]]' _ "$scripts/common.sh"
 
 echo 'Linux launcher checks passed.'

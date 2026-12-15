@@ -45,6 +45,8 @@ pub(crate) struct Options {
     pub fsr4_upgrade: String,
     pub radv_transfer_queue: String,
     pub radv_bvh4: String,
+    /// Blank inherits (on); `off` turns it off.
+    pub vkd3d_single_queue: String,
     pub vkd3d_device_filter: String,
     /// Only setting identifiers listed below. Missing means inherit.
     pub pins: Values,
@@ -62,6 +64,7 @@ impl Default for Options {
             fsr4_upgrade: Default::default(),
             radv_transfer_queue: Default::default(),
             radv_bvh4: Default::default(),
+            vkd3d_single_queue: Default::default(),
             vkd3d_device_filter: Default::default(),
             automatic: Default::default(),
             pins: Values::from([("frame_generation".into(), "off".into())]),
@@ -195,6 +198,15 @@ impl LaunchContext {
             if value == "on" {
                 env.0.insert(name.into(), "1".into());
             }
+        }
+        match opts.vkd3d_single_queue.as_str() {
+            "on" => {
+                env.0.insert("LARP_VKD3D_SINGLE_QUEUE".into(), "1".into());
+            }
+            "off" => {
+                env.0.insert("LARP_VKD3D_SINGLE_QUEUE".into(), "0".into());
+            }
+            _ => {}
         }
         if !opts.vkd3d_device_filter.is_empty() {
             let filter = opts.vkd3d_device_filter.clone();
