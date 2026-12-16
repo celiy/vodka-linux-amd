@@ -5025,12 +5025,12 @@ fn neutral_texture(host: &crate::host::Host) -> Option<&'static ID3D12Resource> 
             ).ok()?;
             let texture = texture?;
             let queue: ID3D12CommandQueue = device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
-                Type: D3D12_COMMAND_LIST_TYPE_COPY,
+                Type: crate::queues::copy_type(),
                 ..Default::default()
             }).ok()?;
-            let allocator: ID3D12CommandAllocator = device.CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_COPY).ok()?;
+            let allocator: ID3D12CommandAllocator = device.CreateCommandAllocator(crate::queues::copy_type()).ok()?;
             let list: ID3D12GraphicsCommandList =
-                device.CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_COPY, &allocator, None).ok()?;
+                device.CreateCommandList(0, crate::queues::copy_type(), &allocator, None).ok()?;
             let command: ID3D12CommandList = list.cast().ok()?;
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE).ok()?;
             let to = D3D12_TEXTURE_COPY_LOCATION {

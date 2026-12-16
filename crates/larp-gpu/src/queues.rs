@@ -65,7 +65,8 @@
 //! they wait for has run.
 
 use windows::Win32::Graphics::Direct3D12::{
-    D3D12_COMMAND_LIST_TYPE, D3D12_COMMAND_LIST_TYPE_COMPUTE, D3D12_COMMAND_LIST_TYPE_DIRECT,
+    D3D12_COMMAND_LIST_TYPE, D3D12_COMMAND_LIST_TYPE_COMPUTE, D3D12_COMMAND_LIST_TYPE_COPY,
+    D3D12_COMMAND_LIST_TYPE_DIRECT,
 };
 
 /// The host queue of the title's graphics queue, of the layer's own sends,
@@ -103,6 +104,30 @@ pub(crate) fn async_compute() -> bool {
         }
         on
     })
+}
+
+/// The D3D12 type of the layer's copy queue and its lists
+/// (`crate::allocators::COPY`). A direct queue on a Radeon under Wine:
+/// without RADV's transfer queue vkd3d runs copy queues on the compute
+/// rings, where they hung past amdgpu's 2 s lockup timeout (kernel 7.x)
+/// and removed the device (0x887A0005). A direct queue runs them on the
+/// graphics ring, and only them: the title's queues keep their own.
+/// `LARP_COPY_ON_GRAPHICS=0` keeps a copy queue, `1` forces the direct one.
+pub(crate) fn copy_type() -> D3D12_COMMAND_LIST_TYPE {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = *ON.get_or_init(|| {
+        let default_on = crate::host::on_wine() && larp_shader::emit::host_is_amd();
+        let on = match std::env::var("LARP_COPY_ON_GRAPHICS").ok().as_deref().map(str::trim) {
+            Some("0" | "off" | "false" | "no" | "OFF" | "FALSE" | "NO") => false,
+            Some("1" | "on" | "true" | "yes" | "ON" | "TRUE" | "YES") => true,
+            _ => default_on,
+        };
+        if on {
+            tracing::info!("host queues: the layer's copy queue is a direct queue (LARP_COPY_ON_GRAPHICS=0 keeps a copy queue)");
+        }
+        on
+    });
+    if on { D3D12_COMMAND_LIST_TYPE_DIRECT } else { D3D12_COMMAND_LIST_TYPE_COPY }
 }
 
 /// The D3D12 command queue type for host queue [`COMPUTE`].
