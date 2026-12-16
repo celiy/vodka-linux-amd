@@ -45,7 +45,7 @@ pub(crate) struct Options {
     pub fsr4_upgrade: String,
     pub radv_transfer_queue: String,
     pub radv_bvh4: String,
-    /// Blank inherits (on); `off` turns it off.
+    /// Blank inherits (off); `on` turns it on.
     pub vkd3d_single_queue: String,
     pub vkd3d_device_filter: String,
     /// Only setting identifiers listed below. Missing means inherit.

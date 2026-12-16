@@ -244,15 +244,17 @@ radeon_defaults() {
     # RX 9000 page faults at world load (#14).
     if [[ ${LARP_RADV_TRANSFER_QUEUE:-0} == 1 ]]; then append_csv RADV_EXPERIMENTAL transfer_queue; fi
     if [[ ${LARP_RADV_BVH4:-0} == 1 ]]; then append_csv RADV_DEBUG bvh4; fi
-    # On by default (LARP_VKD3D_SINGLE_QUEUE=0 turns it off): vkd3d's copy and
-    # compute queues ran on the compute rings, which hung past the kernel's
-    # 2 s lockup timeout (amdgpu on 7.x) and removed the device (0x887A0005).
-    # One graphics queue avoids that; vkd3d still clears new suballocations on
-    # its internal compute queue, so those clears are skipped too.
-    if [[ ${LARP_VKD3D_SINGLE_QUEUE:-1} == 1 ]]; then
-        export VKD3D_CONFIG=${VKD3D_CONFIG-pipeline_library_app_cache}
+    # The layer's copy queue ran on the compute rings without RADV's transfer
+    # queue and hung past the kernel's 2 s lockup timeout (amdgpu on 7.x),
+    # removing the device (0x887A0005). vodka.exe now makes it a direct queue
+    # on Radeon under Wine (LARP_COPY_ON_GRAPHICS). vkd3d still clears new
+    # suballocations on its internal compute queue, so those clears are
+    # skipped. LARP_VKD3D_SINGLE_QUEUE=1 puts every queue on one graphics
+    # queue, the older fix, at a cost in frame rate.
+    export VKD3D_CONFIG=${VKD3D_CONFIG-pipeline_library_app_cache}
+    append_csv VKD3D_CONFIG memory_allocator_skip_clear
+    if [[ ${LARP_VKD3D_SINGLE_QUEUE:-0} == 1 ]]; then
         append_csv VKD3D_CONFIG single_queue
-        append_csv VKD3D_CONFIG memory_allocator_skip_clear
     fi
     if [[ -z ${LARP_KEPT_MIPS_MB:-} ]]; then
         if ((best >= 20000000000)); then export LARP_KEPT_MIPS_MB=2048
