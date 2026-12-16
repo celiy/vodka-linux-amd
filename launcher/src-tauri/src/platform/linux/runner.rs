@@ -45,6 +45,8 @@ pub(crate) struct Options {
     pub fsr4_upgrade: String,
     pub radv_transfer_queue: String,
     pub radv_bvh4: String,
+    /// AMD Anti-Lag 2 in vodka.exe (`LARP_ANTI_LAG`). Blank: off; `on` turns it on.
+    pub anti_lag: String,
     /// Blank inherits (off); `on` turns it on.
     pub vkd3d_single_queue: String,
     pub vkd3d_device_filter: String,
@@ -64,6 +66,7 @@ impl Default for Options {
             fsr4_upgrade: Default::default(),
             radv_transfer_queue: Default::default(),
             radv_bvh4: Default::default(),
+            anti_lag: Default::default(),
             vkd3d_single_queue: Default::default(),
             vkd3d_device_filter: Default::default(),
             automatic: Default::default(),
@@ -194,6 +197,7 @@ impl LaunchContext {
             ("PROTON_FSR4_UPGRADE", &opts.fsr4_upgrade),
             ("LARP_RADV_TRANSFER_QUEUE", &opts.radv_transfer_queue),
             ("LARP_RADV_BVH4", &opts.radv_bvh4),
+            ("LARP_ANTI_LAG", &opts.anti_lag),
         ] {
             if value == "on" {
                 env.0.insert(name.into(), "1".into());

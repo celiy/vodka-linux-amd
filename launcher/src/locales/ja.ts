@@ -1550,6 +1550,7 @@ export default {
   "Proton FSR 4 upgrade (RX 9000)": "Proton FSR 4 アップグレード (RX 9000)",
   "RADV transfer queue": "RADV 転送キュー",
   "RDNA 4 BVH4 compatibility": "RDNA 4 BVH4 互換",
+  "AMD Anti-Lag 2": "AMD Anti-Lag 2",
   "Single GPU queue (crash fix)": "単一 GPU キュー (クラッシュ修正)",
   "VKD3D device filter": "VKD3D デバイスフィルター"
 } satisfies Record<string, string>
